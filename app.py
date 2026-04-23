@@ -711,10 +711,38 @@ def _make_csv(obd_filter):
 # ─── START ─────────────────────────────────────────────────────
 if __name__ == '__main__':
     init_db()
-    print("\n" + "="*50)
-    print("  PackScan Pro is running!")
-    print("  Local:   http://localhost:8080")
-    print("  Network: find your IP with 'ipconfig'")
-    print("           then open http://<YOUR-IP>:8080")
-    print("="*50 + "\n")
-    app.run(host='0.0.0.0', port=8080, debug=False)
+
+    # Get local IP for display
+    import socket
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        local_ip = s.getsockname()[0]
+        s.close()
+    except:
+        local_ip = "YOUR-PC-IP"
+
+    # Try HTTPS first (required for camera on mobile browsers)
+    try:
+        import OpenSSL  # noqa
+        ssl_context = 'adhoc'
+        protocol = 'https'
+    except ImportError:
+        ssl_context = None
+        protocol = 'http'
+        print("\n⚠  pyopenssl not found — running HTTP only.")
+        print("   Camera will NOT work on mobile. Run:")
+        print("   pip install pyopenssl\n")
+
+    print("\n" + "="*55)
+    print("  ✅ PackScan Pro is running!")
+    print(f"  Local:   {protocol}://localhost:8080")
+    print(f"  Phone:   {protocol}://{local_ip}:8080")
+    if protocol == 'https':
+        print()
+        print("  ⚠  Your browser will show a security warning.")
+        print("     Tap 'Advanced' → 'Proceed to site' to continue.")
+        print("     This is normal for self-signed certificates.")
+    print("="*55 + "\n")
+
+    app.run(host='0.0.0.0', port=8080, debug=False, ssl_context=ssl_context)
